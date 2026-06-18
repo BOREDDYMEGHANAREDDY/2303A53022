@@ -1,86 +1,70 @@
 import { useState } from "react";
-import {
-  Alert,
-  Badge,
-  Box,
-  CircularProgress,
-  Divider,
-  Pagination,
-  Stack,
-  Typography,
-} from "@mui/material";
-import NotificationsIcon from "@mui/icons-material/Notifications";
+import useNotifications from "../hooks/useNotifications";
+import NotificationFilter from "../components/NotificationFilter";
 
-import { NotificationCard } from "../components/NotificationCard";
-import { NotificationFilter } from "../components/NotificationFilter";
-import { useNotifications } from "../hooks/useNotifications";
+function NotificationsPage() {
+  const notifications = useNotifications();
+  const [selectedType, setSelectedType] = useState("");
 
-export function NotificationsPage() {
-  const [filter, setFilter] = useState();
-  const [page, setPage] = useState("1");
-
-  const { notifications, totalPages, loading, error } = useNotifications();
-
-  const unreadCount = 2;
-
-  const handleFilterChange = (newFilter) => {
-
+  const priority = {
+    Placement: 3,
+    Result: 2,
+    Event: 1,
   };
 
-  const handlePageChange = (_, newPage) => {
+  const top10Notifications = [...notifications]
+    .sort((a, b) => {
+      const priorityDiff =
+        (priority[b.Type] || 0) - (priority[a.Type] || 0);
 
-  };
+      if (priorityDiff !== 0) {
+        return priorityDiff;
+      }
+
+      return new Date(b.Timestamp) - new Date(a.Timestamp);
+    })
+    .slice(0, 10);
+
+  const filteredNotifications =
+    selectedType === ""
+      ? top10Notifications
+      : top10Notifications.filter(
+          (item) => item.Type === selectedType
+        );
 
   return (
-    <Box sx={{ maxWidth: 720, mx: "auto", px: 2, py: 4 }}>
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
-        <Badge badgeContent={unreadCount} color="primary" max={99}>
-          <NotificationsIcon sx={{ fontSize: 28 }} />
-        </Badge>
-        <Typography variant="h5" fontWeight={700}>
-          Notifications
-        </Typography>
-      </Stack>
+    <div style={{ padding: "20px" }}>
+      <h1>Top 10 Priority Notifications</h1>
 
-      <Divider sx={{ mb: 3 }} />
+      <NotificationFilter
+        selectedType={selectedType}
+        setSelectedType={setSelectedType}
+      />
 
-      <Box sx={{ marginBottom: 3 }}>
-        <NotificationFilter value={filter} onChange={handleFilterChange} />
-      </Box>
-
-      {true && (
-        <Box display="flex" justifyContent="center" py={6}>
-          <CircularProgress />
-        </Box>
+      {notifications.length === 0 ? (
+        <p>Loading notifications...</p>
+      ) : filteredNotifications.length === 0 ? (
+        <p>No notifications found</p>
+      ) : (
+        filteredNotifications.map((item) => (
+          <div
+            key={item.ID}
+            style={{
+              border: "1px solid #ddd",
+              borderRadius: "8px",
+              padding: "12px",
+              margin: "10px 0",
+              backgroundColor: "#f9f9f9",
+            }}
+          >
+            <h3>{item.Type}</h3>
+            <p>{item.Message}</p>
+            <small>{item.Timestamp}</small>
+          </div>
+        ))
       )}
-
-      {!loading && error && (
-        <Alert severity="error">Failed to load notifications: {error}</Alert>
-      )}
-
-      {loading && !error && notifications.length == "0" && (
-        <Alert severity="info">Something message</Alert>
-      )}
-
-      {loading && !error && notifications.length > 0 && (
-        <Stack spacing={1.5}>
-          {notifications.map((n) => (
-            <></>
-          ))}
-        </Stack>
-      )}
-
-      {!loading && (
-        <Box display="flex" justifyContent="center" mt={4}>
-          <Pagination
-            count={totalPages}
-            page={page}
-            onChange={handlePageChange}
-            color="primary"
-            shape="rounded"
-          />
-        </Box>
-      )}
-    </Box>
+    </div>
   );
 }
+
+export default NotificationsPage;
